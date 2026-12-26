@@ -1,183 +1,110 @@
-'use client';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Controller,
+  directions,
+  repeat,
+  Speed,
+  speeds,
+} from '../../shared/controller';
 
-import React, { useState } from 'react';
-import { bleService } from '@/lib/BleService';
-
-export default function MouseControls() {
-  const [isLargeMovement, setIsLargeMovement] = useState(false);
-
-  const handleDirectionalMove = async (direction: string) => {
+export default function Mouse({ controller }: { controller: Controller }) {
+  const [speed, setSpeed] = useState<Speed>('Normal');
+  const [error, setError] = useState('');
+  const cancel = useRef(() => {});
+  useEffect(() => {
     try {
-      if (isLargeMovement) {
-        switch (direction) {
-          case 'up':
-            await bleService.sendMouseUpLarge();
-            break;
-          case 'down':
-            await bleService.sendMouseDownLarge();
-            break;
-          case 'left':
-            await bleService.sendMouseLeftLarge();
-            break;
-          case 'right':
-            await bleService.sendMouseRightLarge();
-            break;
-          case 'up-left':
-            await bleService.sendMouseUpLeftLarge();
-            break;
-          case 'up-right':
-            await bleService.sendMouseUpRightLarge();
-            break;
-          case 'down-left':
-            await bleService.sendMouseDownLeftLarge();
-            break;
-          case 'down-right':
-            await bleService.sendMouseDownRightLarge();
-            break;
-        }
-      } else {
-        switch (direction) {
-          case 'up':
-            await bleService.sendMouseUpSmall();
-            break;
-          case 'down':
-            await bleService.sendMouseDownSmall();
-            break;
-          case 'left':
-            await bleService.sendMouseLeftSmall();
-            break;
-          case 'right':
-            await bleService.sendMouseRightSmall();
-            break;
-          case 'up-left':
-            await bleService.sendMouseUpLeftSmall();
-            break;
-          case 'up-right':
-            await bleService.sendMouseUpRightSmall();
-            break;
-          case 'down-left':
-            await bleService.sendMouseDownLeftSmall();
-            break;
-          case 'down-right':
-            await bleService.sendMouseDownRightSmall();
-            break;
-        }
-      }
-    } catch (error) {
-      console.error('Error sending mouse command:', error);
-    }
-  };
-
-  const handleLeftClick = async () => {
+      const saved = localStorage.getItem('speed') as Speed;
+      if (Object.hasOwn(speeds, saved)) setSpeed(saved);
+    } catch {}
+    const stop = () => cancel.current();
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', stop);
+    return () => {
+      stop();
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', stop);
+    };
+  }, []);
+  async function send(command: string) {
+    setError('');
     try {
-      await bleService.sendMouseLeftClick();
-    } catch (error) {
-      console.error('Error sending left click:', error);
+      await controller.send(command);
+    } catch (e) {
+      setError('Could not send. Check the connection.');
+      throw e;
     }
-  };
-
-  const handleRightClick = async () => {
-    try {
-      await bleService.sendMouseRightClick();
-    } catch (error) {
-      console.error('Error sending right click:', error);
-    }
-  };
-
+  }
+  function button(
+    label: string,
+    command: string,
+    hold = false,
+    accessible = label,
+  ) {
+    return (
+      <button
+        key={label}
+        aria-label={accessible}
+        className={label === 'Click' ? 'primary' : ''}
+        onPointerDown={(e) => {
+          if (!hold || !e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          cancel.current();
+          cancel.current = repeat(() => send(command));
+        }}
+        onPointerUp={() => cancel.current()}
+        onPointerCancel={() => cancel.current()}
+        onLostPointerCapture={() => cancel.current()}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (!hold || !e.detail) void send(command).catch(() => {});
+        }}
+      >
+        {label}
+      </button>
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-6 p-6">
-      <h2 className="text-2xl font-bold">Mouse Controls</h2>
-
-      {/* Speed Toggle */}
-      <div className="flex items-center gap-4">
-        <span className="text-sm font-medium">Movement Speed:</span>
-        <button
-          onClick={() => setIsLargeMovement(!isLargeMovement)}
-          className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
-            isLargeMovement
-              ? 'bg-orange-500 text-white'
-              : 'bg-blue-500 text-white'
-          }`}
-        >
-          {isLargeMovement ? 'Large (80px)' : 'Small (20px)'}
-        </button>
+    <section>
+      <div className="row">
+        {(Object.keys(speeds) as Speed[]).map((s) => (
+          <button
+            key={s}
+            aria-pressed={speed === s}
+            onClick={() => {
+              setSpeed(s);
+              try {
+                localStorage.setItem('speed', s);
+              } catch {}
+            }}
+          >
+            {s}
+          </button>
+        ))}
       </div>
-
-      {/* Directional Pad */}
-      <div className="grid grid-cols-3 gap-2">
-        {/* Row 1 */}
-        <button
-          onClick={() => handleDirectionalMove('up-left')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↖
-        </button>
-        <button
-          onClick={() => handleDirectionalMove('up')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↑
-        </button>
-        <button
-          onClick={() => handleDirectionalMove('up-right')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↗
-        </button>
-
-        {/* Row 2 */}
-        <button
-          onClick={() => handleDirectionalMove('left')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ←
-        </button>
-        <div className="w-20 h-20 bg-gray-800 rounded-lg flex items-center justify-center text-gray-500">
-          •
-        </div>
-        <button
-          onClick={() => handleDirectionalMove('right')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          →
-        </button>
-
-        {/* Row 3 */}
-        <button
-          onClick={() => handleDirectionalMove('down-left')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↙
-        </button>
-        <button
-          onClick={() => handleDirectionalMove('down')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↓
-        </button>
-        <button
-          onClick={() => handleDirectionalMove('down-right')}
-          className="w-20 h-20 bg-gray-700 hover:bg-gray-600 active:bg-gray-500 rounded-lg flex items-center justify-center text-2xl transition-colors"
-        >
-          ↘
-        </button>
+      <p className="hint">
+        Tap to move once. Hold to keep moving or scrolling.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="pad">
+        {directions.map(([label, dir]) =>
+          dir
+            ? button(
+                label,
+                'M:' + dir + '_' + speeds[speed],
+                true,
+                'Move ' + dir.toLowerCase().replace('_', ' '),
+              )
+            : button(label, 'MOUSE_LEFT_CLICK'),
+        )}
       </div>
-
-      {/* Click Buttons */}
-      <div className="flex gap-4 mt-4">
-        <button
-          onClick={handleLeftClick}
-          className="px-8 py-4 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-lg font-semibold text-lg transition-colors"
-        >
-          Left Click
-        </button>
-        <button
-          onClick={handleRightClick}
-          className="px-8 py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white rounded-lg font-semibold text-lg transition-colors"
-        >
-          Right Click
-        </button>
+      <div className="row">
+        {button('Double click', 'DOUBLE')}
+        {button('Right click', 'MOUSE_RIGHT_CLICK')}
       </div>
-    </div>
+      <div className="row">
+        {button('Scroll up', 'SCROLL_UP', true)}
+        {button('Scroll down', 'SCROLL_DOWN', true)}
+      </div>
+    </section>
   );
 }

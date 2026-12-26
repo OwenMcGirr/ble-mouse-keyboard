@@ -1,279 +1,119 @@
 #include <Arduino.h>
-#include "HID-Project.h"
-#include "MouseController.h"
-#include "KeyboardController.h"
+#include <HID-Project.h>
+#include <Adafruit_BluefruitLE_SPI.h>
 
-#include "Adafruit_BLE.h"
-#include "Adafruit_BluefruitLE_SPI.h"
-#include "Adafruit_BluefruitLE_UART.h"
+Adafruit_BluefruitLE_SPI ble(8, 7, 4);
+bool ready = false;
+bool legacyKeyboard = false;
 
-#define BLUEFRUIT_SPI_CS 8
-#define BLUEFRUIT_SPI_IRQ 7
-#define BLUEFRUIT_SPI_RST 4 // Optional but recommended, set to -1 if unused
-
-// Mode commands
-#define MODE_MOUSE "MODE_MOUSE"
-#define MODE_KEYBOARD "MODE_KEYBOARD"
-
-// Mouse controls - Small movements (20px)
-#define MOUSE_UP_SMALL "MOUSE_UP_20"
-#define MOUSE_DOWN_SMALL "MOUSE_DOWN_20"
-#define MOUSE_LEFT_SMALL "MOUSE_LEFT_20"
-#define MOUSE_RIGHT_SMALL "MOUSE_RIGHT_20"
-#define MOUSE_UP_LEFT_SMALL "MOUSE_UP_LEFT_20"
-#define MOUSE_UP_RIGHT_SMALL "MOUSE_UP_RIGHT_20"
-#define MOUSE_DOWN_LEFT_SMALL "MOUSE_DOWN_LEFT_20"
-#define MOUSE_DOWN_RIGHT_SMALL "MOUSE_DOWN_RIGHT_20"
-
-// Mouse controls - Large movements (80px)
-#define MOUSE_UP_LARGE "MOUSE_UP_80"
-#define MOUSE_DOWN_LARGE "MOUSE_DOWN_80"
-#define MOUSE_LEFT_LARGE "MOUSE_LEFT_80"
-#define MOUSE_RIGHT_LARGE "MOUSE_RIGHT_80"
-#define MOUSE_UP_LEFT_LARGE "MOUSE_UP_LEFT_80"
-#define MOUSE_UP_RIGHT_LARGE "MOUSE_UP_RIGHT_80"
-#define MOUSE_DOWN_LEFT_LARGE "MOUSE_DOWN_LEFT_80"
-#define MOUSE_DOWN_RIGHT_LARGE "MOUSE_DOWN_RIGHT_80"
-
-// Mouse click controls
-#define MOUSE_LEFT_CLICK "MOUSE_LEFT_CLICK"
-#define MOUSE_RIGHT_CLICK "MOUSE_RIGHT_CLICK"
-
-// Keyboard controls
-#define KEYBOARD_SELECT_ALL "KEYBOARD_SELECT_ALL"
-#define KEYBOARD_COPY "KEYBOARD_COPY"
-#define KEYBOARD_PASTE "KEYBOARD_PASTE"
-#define KEYBOARD_DELETE "KEYBOARD_DELETE"
-
-// BIOS navigation keys
-#define BIOS_UP "BIOS_UP"
-#define BIOS_DOWN "BIOS_DOWN"
-#define BIOS_LEFT "BIOS_LEFT"
-#define BIOS_RIGHT "BIOS_RIGHT"
-#define BIOS_ENTER "BIOS_ENTER"
-#define BIOS_ESC "BIOS_ESC"
-#define BIOS_F2 "BIOS_F2"
-#define BIOS_F10 "BIOS_F10"
-#define BIOS_F12 "BIOS_F12"
-#define BIOS_DELETE "BIOS_DELETE"
-#define BIOS_LOOP "BIOS_LOOP"
-
-Adafruit_BluefruitLE_SPI ble(BLUEFRUIT_SPI_CS, BLUEFRUIT_SPI_IRQ, BLUEFRUIT_SPI_RST);
-MouseController mouse;
-KeyboardController keyboard;
-
-bool keyboardMode = false;
-
-void setup()
-{
+void setup() {
     Serial.begin(9600);
-
-    // start ble
-    if (!ble.begin(true))
-    {
-        Serial.println("Bluefruit not found!!!");
-    }
-    else
-    {
-        Serial.println("Bluefruit found!!! BLE started!!!");
-    }
-
-    if (!ble.factoryReset())
-    {
-        Serial.println("Could not factory reset!!!");
-    }
-
-    // set broadcast name
-    if (!ble.sendCommandCheckOK(F("AT+GAPDEVNAME=MouseAndKeyboard")))
-    {
-        Serial.println("Could not set broadcast name!!!");
-    }
-
-    // print info
-    ble.info();
-
-    // disable verbose
-    ble.verbose(false);
-
-    // set mode
-    ble.setMode(BLUEFRUIT_MODE_DATA);
-
-    delay(1000);
-    mouse.begin();
-    keyboard.begin();
+    Mouse.begin();
+    Keyboard.begin();
+    // Keep the module's configuration across boots.
+    if (!ble.begin(false)) return;
+    if (!ble.sendCommandCheckOK(F("AT+GAPDEVNAME=MouseAndKeyboard"))) return;
+    if (!ble.reset()) return;
+    ready = ble.setMode(BLUEFRUIT_MODE_DATA);
 }
 
-void processMouseCommands(String command)
-{
-    if (command.indexOf(MOUSE_UP_SMALL) >= 0)
-    {
-        mouse.moveUpSmall();
-    }
-    else if (command.indexOf(MOUSE_DOWN_SMALL) >= 0)
-    {
-        mouse.moveDownSmall();
-    }
-    else if (command.indexOf(MOUSE_LEFT_SMALL) >= 0)
-    {
-        mouse.moveLeftSmall();
-    }
-    else if (command.indexOf(MOUSE_RIGHT_SMALL) >= 0)
-    {
-        mouse.moveRightSmall();
-    }
-    else if (command.indexOf(MOUSE_UP_LEFT_SMALL) >= 0)
-    {
-        mouse.moveUpLeftSmall();
-    }
-    else if (command.indexOf(MOUSE_UP_RIGHT_SMALL) >= 0)
-    {
-        mouse.moveUpRightSmall();
-    }
-    else if (command.indexOf(MOUSE_DOWN_LEFT_SMALL) >= 0)
-    {
-        mouse.moveDownLeftSmall();
-    }
-    else if (command.indexOf(MOUSE_DOWN_RIGHT_SMALL) >= 0)
-    {
-        mouse.moveDownRightSmall();
-    }
-    else if (command.indexOf(MOUSE_UP_LARGE) >= 0)
-    {
-        mouse.moveUpLarge();
-    }
-    else if (command.indexOf(MOUSE_DOWN_LARGE) >= 0)
-    {
-        mouse.moveDownLarge();
-    }
-    else if (command.indexOf(MOUSE_LEFT_LARGE) >= 0)
-    {
-        mouse.moveLeftLarge();
-    }
-    else if (command.indexOf(MOUSE_RIGHT_LARGE) >= 0)
-    {
-        mouse.moveRightLarge();
-    }
-    else if (command.indexOf(MOUSE_UP_LEFT_LARGE) >= 0)
-    {
-        mouse.moveUpLeftLarge();
-    }
-    else if (command.indexOf(MOUSE_UP_RIGHT_LARGE) >= 0)
-    {
-        mouse.moveUpRightLarge();
-    }
-    else if (command.indexOf(MOUSE_DOWN_LEFT_LARGE) >= 0)
-    {
-        mouse.moveDownLeftLarge();
-    }
-    else if (command.indexOf(MOUSE_DOWN_RIGHT_LARGE) >= 0)
-    {
-        mouse.moveDownRightLarge();
-    }
-    else if (command.indexOf(MOUSE_LEFT_CLICK) >= 0)
-    {
-        mouse.click();
-    }
-    else if (command.indexOf(MOUSE_RIGHT_CLICK) >= 0)
-    {
-        mouse.rightClick();
+void typeText(const char *text) {
+    while (*text) {
+        if (*text == '\n') Keyboard.write(KEY_RETURN);
+        else if (*text == '\t') Keyboard.write(KEY_TAB);
+        else Keyboard.write((uint8_t)*text);
+        ++text;
     }
 }
 
-void processKeyboardCommands(String command)
-{
-    if (command.indexOf(KEYBOARD_SELECT_ALL) >= 0)
-    {
-        keyboard.selectAll();
+bool movePointer(char *direction) {
+    char *suffix = strrchr(direction, '_');
+    if (!suffix) return false;
+    int step = !strcmp(suffix, "_4") ? 4 : !strcmp(suffix, "_20") ? 20 :
+               !strcmp(suffix, "_80") ? 80 : 0;
+    if (!step) return false;
+    *suffix = 0;
+    const char *names[] = {"UP_LEFT","UP","UP_RIGHT","LEFT","","RIGHT","DOWN_LEFT","DOWN","DOWN_RIGHT"};
+    for (int i = 0; i < 9; i++) {
+        if (i != 4 && !strcmp(direction, names[i])) {
+            Mouse.move((i % 3 - 1) * step, (i / 3 - 1) * step);
+            return true;
+        }
     }
-    else if (command.indexOf(KEYBOARD_COPY) >= 0)
-    {
-        keyboard.copy();
-    }
-    else if (command.indexOf(KEYBOARD_PASTE) >= 0)
-    {
-        keyboard.paste();
-    }
-    else if (command.indexOf(KEYBOARD_DELETE) >= 0)
-    {
-        keyboard.deleteKey();
-    }
-    else if (command.indexOf(BIOS_UP) >= 0)
-    {
-        keyboard.upArrow();
-    }
-    else if (command.indexOf(BIOS_DOWN) >= 0)
-    {
-        keyboard.downArrow();
-    }
-    else if (command.indexOf(BIOS_LEFT) >= 0)
-    {
-        keyboard.leftArrow();
-    }
-    else if (command.indexOf(BIOS_RIGHT) >= 0)
-    {
-        keyboard.rightArrow();
-    }
-    else if (command.indexOf(BIOS_ENTER) >= 0)
-    {
-        keyboard.sendEnter();
-    }
-    else if (command.indexOf(BIOS_DELETE) >= 0)
-    {
-        keyboard.sendKey(KEY_DELETE);
-    }
-    else if (command.indexOf(BIOS_ESC) >= 0)
-    {
-        keyboard.sendKey(KEY_ESC);
-    }
-    else if (command.indexOf(BIOS_F2) >= 0)
-    {
-        keyboard.sendKey(KEY_F2);
-    }
-    else if (command.indexOf(BIOS_F10) >= 0)
-    {
-        keyboard.sendKey(KEY_F10);
-    }
-    else if (command.indexOf(BIOS_F12) >= 0)
-    {
-        keyboard.sendKey(KEY_F12);
-    }
-    else if (command.indexOf(BIOS_LOOP) >= 0)
-    {
-        keyboard.msiBiosLoop();
-    }
-    else
-    {
-        keyboard.sendString(command);
+    return false;
+}
+
+void dispatch(char *line) {
+    bool framed = *line == '@';
+    char *cmd = line + framed;
+    if (framed && !strncmp(cmd, "T:", 2)) return typeText(cmd + 2);
+    if (!strcmp(cmd, "PING")) { ble.println(F("PONG")); return; }
+    if (!strcmp(cmd, "MODE_MOUSE")) { legacyKeyboard = false; return; }
+    if (!strcmp(cmd, "MODE_KEYBOARD")) { legacyKeyboard = true; return; }
+    if (!strcmp(cmd, "MOUSE_LEFT_CLICK")) Mouse.click();
+    else if (!strcmp(cmd, "MOUSE_RIGHT_CLICK")) Mouse.click(MOUSE_RIGHT);
+    else if (!strcmp(cmd, "DOUBLE")) { Mouse.click(); delay(55); Mouse.click(); }
+    else if (!strcmp(cmd, "SCROLL_UP")) Mouse.move(0, 0, 1);
+    else if (!strcmp(cmd, "SCROLL_DOWN")) Mouse.move(0, 0, -1);
+    else if (!strncmp(cmd, "M:", 2)) movePointer(cmd + 2);
+    else if (!strncmp(cmd, "MOUSE_", 6)) movePointer(cmd + 6);
+    else {
+        static const struct { const char *name; KeyboardKeycode key; } keys[] = {
+            {"BIOS_UP",KEY_UP_ARROW}, {"BIOS_DOWN",KEY_DOWN_ARROW},
+            {"BIOS_LEFT",KEY_LEFT_ARROW}, {"BIOS_RIGHT",KEY_RIGHT_ARROW},
+            {"BIOS_ESC",KEY_ESC}, {"BIOS_ENTER",KEY_RETURN}, {"BIOS_DELETE",KEY_DELETE},
+            {"KEYBOARD_DELETE",KEY_DELETE}, {"BIOS_F2",KEY_F2}, {"BIOS_F10",KEY_F10},
+            {"BIOS_F12",KEY_F12}, {"BACK",KEY_BACKSPACE}, {"TAB",KEY_TAB},
+            {"HOME",KEY_HOME}, {"END",KEY_END}, {"SPACE",KEY_SPACE}
+        };
+        for (auto &item : keys) {
+            if (!strcmp(cmd, item.name)) { Keyboard.write(item.key); return; }
+        }
+        static const struct { const char *name; char key; } shortcuts[] = {
+            {"KEYBOARD_SELECT_ALL",'a'}, {"KEYBOARD_COPY",'c'}, {"KEYBOARD_PASTE",'v'},
+            {"ALL",'a'}, {"CUT",'x'}, {"UNDO",'z'}, {"REDO",'y'}, {"SAVE",'s'}, {"FIND",'f'}
+        };
+        for (auto &item : shortcuts) {
+            if (!strcmp(cmd, item.name)) {
+                Keyboard.press(KEY_LEFT_CTRL);
+                Keyboard.press(item.key);
+                Keyboard.releaseAll();
+                return;
+            }
+        }
+        // Never start the old 100-second unattended Delete loop.
+        if (!framed && legacyKeyboard && strcmp(cmd, "BIOS_LOOP")) typeText(cmd);
     }
 }
 
-void loop()
-{
-    if (ble.available())
-    {
-        String command = ble.readStringUntil('\n');
-        command.trim();
-        Serial.println(command);
+// Bound memory and discard an entire malformed frame, including its tail.
+char line[64];
+uint8_t used = 0;
+bool discard = false;
+unsigned long lastByte;
 
-        // Process mode commands first
-        if (command.indexOf(MODE_MOUSE) >= 0)
-        {
-            keyboardMode = false;
-            Serial.println("Switched to Mouse Mode");
+void finishLine() {
+    line[used] = 0;
+    if (used && !discard) dispatch(line);
+    used = 0;
+    discard = false;
+}
+
+void loop() {
+    if (Serial.available() && Serial.read() == '?')
+        Serial.println(ready ? F("MouseAndKeyboard ready") : F("Bluefruit setup failed"));
+    if (!ready) return;
+    if (ble.available()) {
+        int c = ble.read();
+        lastByte = millis();
+        if (c == '\n') finishLine();
+        else if (c != '\r') {
+            if (used == sizeof(line)-1 || c < 32 || c > 126) discard = true;
+            else if (!discard) line[used++] = c;
         }
-        else if (command.indexOf(MODE_KEYBOARD) >= 0)
-        {
-            keyboardMode = true;
-            Serial.println("Switched to Keyboard Mode");
-        }
-        // Then process the appropriate commands based on current mode
-        else if (keyboardMode)
-        {
-            processKeyboardCommands(command);
-        }
-        else
-        {
-            processMouseCommands(command);
-        }
+    } else if (used || discard) {
+        // Old clients omit LF. Never interpret an incomplete new frame as input.
+        if (millis() - lastByte > 150 && line[0] != '@' && !discard) finishLine();
+        else if (millis() - lastByte > 1500) { used = 0; discard = false; }
     }
 }

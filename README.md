@@ -1,122 +1,25 @@
-# BLE Mouse & Keyboard Controller
+# BLE Mouse & Keyboard
 
-A complete solution for controlling a computer using Bluetooth Low Energy (BLE), consisting of an Arduino-based firmware and a React Native mobile app. This project was specifically designed to help people with physical disabilities, particularly those with cerebral palsy, who have difficulty using traditional keyboard and mouse input devices.
+Control a computer from a phone, tablet or second computer. The Adafruit Feather 32u4 Bluefruit LE plugs into the target computer as a USB mouse and keyboard. The controller sends commands over Bluetooth LE. This project was designed for people who find a conventional mouse or keyboard difficult to use.
 
-## Project Overview
+## Start here
 
-This project consists of two main components:
+1. [Flash the Feather](firmware/README.md) once with the current firmware. Leave it plugged into the computer you want to control.
+2. On the controlling device, use the [web controller](ble-mouse-keyboard-web/README.md) or [native app](ble-mouse-keyboard-app/README.md). Only one controller can connect at a time.
+3. Choose **Connect via Bluetooth** or **Find my board**, then select **MouseAndKeyboard**. If the board is missing, close the previous controller, check Bluetooth permissions and try again.
 
-1. **Firmware** (`/firmware`): Arduino-based firmware that runs on a BLE-enabled microcontroller and handles the actual mouse and keyboard input to the computer.
-2. **Mobile App** (`/ble-mouse-keyboard-app`): React Native Expo app that provides an intuitive interface for controlling the device.
+## Use the controls
 
-## Features
+- **Mouse** — Tap an arrow for a single step or hold to repeat. Try Fast to cross a screen, Normal for general use and Fine to land on a small target. Pointer acceleration affects the distance. The middle button clicks once. Double click, Right click and both scroll directions have separate buttons.
+- **Keyboard** — Focus the destination on the target computer first. Type up to 500 characters and choose Send text. Spaces are preserved. Each line break presses Enter, which can submit a form or run a command. Shortcuts use Ctrl. Symbols assume a US keyboard layout. Unsupported characters are rejected before transmission.
+- **Reconnect** — If the link drops, tap Reconnect in the browser or select the board again in the app. Check the target before resending text as part of it may have arrived.
 
-### Firmware Features
-- Full mouse control with variable movement speeds
-- Keyboard input support with common shortcuts
-- BIOS navigation capabilities
-- BLE connectivity for wireless control
-- Support for diagonal mouse movements
-- Left and right mouse click support
-
-### Mobile App Features
-- Intuitive mouse controls with 8-directional pad
-- Variable movement speeds (small/large)
-- Left and right click buttons
-- Keyboard controls with text entry
-- Common shortcuts (select all, copy, paste, delete)
-- BIOS navigation keys
-- Easy mode switching between mouse and keyboard
-- Modern and accessible user interface
-- Real-time connection status and error handling
-
-## Hardware Requirements
-
-- Arduino-compatible board with BLE support
-- Adafruit Bluefruit LE module
-- USB connection to target computer
-- Mobile device (Android/iOS) for the controller app
-
-## Getting Started
-
-### Firmware Setup
-1. Navigate to the firmware directory:
-   ```bash
-   cd firmware
-   ```
-2. Follow the instructions in the [firmware README](firmware/README.md) to set up and flash the firmware to your Arduino board.
-
-### Mobile App Setup
-1. Navigate to the app directory:
-   ```bash
-   cd ble-mouse-keyboard-app
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the development server:
-   ```bash
-   npx expo start
-   ```
-4. Follow the instructions in the [app README](ble-mouse-keyboard-app/README.md) for detailed setup and usage.
-
-## Usage
-
-1. Connect the Arduino to your computer via USB
-2. Power on your mobile device and launch the BLE Mouse & Keyboard app
-3. Tap "Scan for Devices" to search for available BLE devices
-4. Select your device from the list to connect
-5. Use the on-screen controls to operate your device:
-   - Mouse Mode: Use the directional pad and click buttons
-   - Keyboard Mode: Use the text entry and shortcut buttons
-6. Tap the mode switch button to toggle between mouse and keyboard modes
+The board accepts input from a connected BLE UART client without an application password. Use it in a trusted environment. Unplug it when unattended or to stop input immediately.
 
 ## Development
 
-### Project Structure
+Keep the three projects and shared directory together. Both clients import the same controls, packet encoder and write queue from [shared/controller.ts](shared/controller.ts). Run the tests from the repository root with Node 24.
+
+```sh
+node --experimental-transform-types --test shared/controller.test.mjs
 ```
-ble-mouse-keyboard/
-├── firmware/                 # Arduino firmware
-│   ├── src/                 # Source code
-│   └── README.md           # Firmware documentation
-│
-└── ble-mouse-keyboard-app/   # React Native app
-    ├── src/                 # Source code
-    │   ├── components/     # React components
-    │   └── services/      # BLE service
-    └── README.md          # App documentation
-```
-
-### Building for Production
-
-#### Firmware
-- Use the Arduino IDE or PlatformIO to build and flash the firmware
-
-#### Mobile App
-```bash
-# For Android
-npx eas build --platform android
-
-# For iOS
-npx eas build --platform ios
-```
-
-## Why This Project?
-
-This project was specifically designed to help individuals with cerebral palsy who face challenges with traditional input devices. The BLE interface allows for:
-
-- Customizable input methods
-- Reduced physical strain
-- Alternative control schemes
-- Accessibility to computer functions that would otherwise be difficult to access
-- Variable movement speeds for precise control
-- Support for both mouse and keyboard operations
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
-
-## License
-
-This project is open source and available under the MIT License. See the LICENSE file for details. 

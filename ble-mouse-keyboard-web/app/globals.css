@@ -1,26 +1,163 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+* {
+  box-sizing: border-box;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+body {
+  margin: 0;
+  color: #f2f6ff;
+  background: #0b111c;
+  font:
+    17px/1.45 system-ui,
+    sans-serif;
+  color-scheme: dark;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+main {
+  width: min(100%, 600px);
+  padding: clamp(12px, 4vw, 24px);
+  margin: auto;
+}
+header,
+nav,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  margin: 6px 0 18px;
+}
+header svg {
+  flex: none;
+}
+h1 {
+  margin: 0 auto 0 0;
+  font-size: clamp(17px, 4vw, 22px);
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  margin: 24px 0 12px;
+}
+.pair {
+  text-align: center;
+  background: #131e30;
+  padding: 36px 6%;
+  border-radius: 24px;
+  border: 1px solid #29394e;
+  margin-top: 9vh;
+}
+.pair p {
+  margin: 0 auto 26px;
+  color: #bdcbe1;
+  max-width: 37ch;
+  line-height: 1.65;
+}
+strong {
+  color: white;
+}
+button,
+textarea {
+  font: inherit;
+  border: 1px solid #37465f;
+  color: inherit;
+  background: #1e2b40;
+  border-radius: 14px;
+  padding: 9px 5px;
+}
+button {
+  width: 100%;
+  min-height: 54px;
+  cursor: pointer;
+  font-weight: 650;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  font-size: clamp(14px, 3.8vw, 18px);
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #ffce75;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button.quiet {
+  width: auto;
+  font-size: 14px;
+  padding: 8px;
+  background: transparent;
+}
+button.primary,
+nav button[aria-pressed='true'] {
+  color: #082b28;
+  background: #70ead0;
+  border-color: transparent;
+}
+.pair button {
+  margin-top: 10px;
+}
+button[aria-pressed='true'] {
+  background: #173d40;
+  color: #88ffe6;
+  border-color: #70ead0;
+}
+@media (hover: hover) {
+  button:hover:enabled {
+    border-color: white;
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+button:active:enabled {
+  background: #ffe19b;
+  color: #101724;
+}
+.connected {
+  color: #70ead0;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+nav {
+  margin-bottom: 18px;
+}
+.hint {
+  color: #c0cfea;
+  margin: 12px 0;
+  text-align: center;
+  font-size: 15px;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.pad button {
+  font-size: 34px;
+  min-height: clamp(64px, 11svh, 110px);
+  touch-action: none;
+}
+.pad .primary {
+  font-size: 20px;
+}
+.row {
+  margin-top: 9px;
+  align-items: stretch;
+}
+.row button {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  touch-action: none;
+}
+textarea {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+  padding: 12px;
+  background: #111c2c;
+}
+[role='alert'],
+.pair [role='alert'] {
+  color: #ffb7a9;
 }
